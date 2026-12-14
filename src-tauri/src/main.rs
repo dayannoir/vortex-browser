@@ -91,7 +91,7 @@ fn decode_ddg_url(href: &str) -> String {
 
 #[tauri::command]
 fn navigate(window: tauri::Window, url: String) {
-    if let Some(webview) = window.get_webview("browser") {
+    if let Some(webview) = window.get_webview_window("browser") {
         if let Ok(parsed) = url.parse() {
             let _ = webview.navigate(parsed);
         }
@@ -100,44 +100,41 @@ fn navigate(window: tauri::Window, url: String) {
 
 #[tauri::command]
 fn go_back(window: tauri::Window) {
-    if let Some(webview) = window.get_webview("browser") {
-        let _ = webview.evaluate("history.back()");
+    if let Some(webview) = window.get_webview_window("browser") {
+        let _ = webview.go_back();
     }
 }
 
 #[tauri::command]
 fn go_forward(window: tauri::Window) {
-    if let Some(webview) = window.get_webview("browser") {
-        let _ = webview.evaluate("history.forward()");
+    if let Some(webview) = window.get_webview_window("browser") {
+        let _ = webview.go_forward();
     }
 }
 
 #[tauri::command]
 fn reload_page(window: tauri::Window) {
-    if let Some(webview) = window.get_webview("browser") {
+    if let Some(webview) = window.get_webview_window("browser") {
         let _ = webview.reload();
     }
 }
 
 #[tauri::command]
 fn set_browser_bounds(window: tauri::Window, width: u32, height: u32) {
-    if let Some(webview) = window.get_webview("browser") {
+    if let Some(webview) = window.get_webview_window("browser") {
         let rect = tauri::Rect {
             position: tauri::Position::Physical(tauri::PhysicalPosition { x: 0, y: 56 }),
-            size: tauri::PhysicalSize { width, height },
+            size: tauri::Size::Physical(tauri::PhysicalSize { width, height }),
         };
         let _ = webview.set_bounds(rect);
+        let _ = webview.show();
     }
 }
 
 #[tauri::command]
 fn hide_browser(window: tauri::Window) {
-    if let Some(webview) = window.get_webview("browser") {
-        let rect = tauri::Rect {
-            position: tauri::Position::Physical(tauri::PhysicalPosition { x: 0, y: 56 }),
-            size: tauri::PhysicalSize { width: 0, height: 0 },
-        };
-        let _ = webview.set_bounds(rect);
+    if let Some(webview) = window.get_webview_window("browser") {
+        let _ = webview.hide();
     }
 }
 
@@ -153,7 +150,7 @@ fn main() {
             let browser = WebviewBuilder::new("browser", WebviewUrl::External("https://www.bing.com".parse().unwrap()))
                 .set_bounds(tauri::Rect {
                     position: tauri::Position::Physical(tauri::PhysicalPosition { x: 0, y: 56 }),
-                    size: tauri::PhysicalSize { width: 1280, height: 744 },
+                    size: tauri::Size::Physical(tauri::PhysicalSize { width: 1280, height: 744 }),
                 })
                 .build(&window)?;
 
