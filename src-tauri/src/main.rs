@@ -112,14 +112,14 @@ fn navigate(app: tauri::AppHandle, url: String) {
 #[tauri::command]
 fn go_back(app: tauri::AppHandle) {
     if let Some(browser) = app.get_webview_window("browser") {
-        let _ = browser.evaluate("history.back()");
+        let _ = browser.eval("history.back()");
     }
 }
 
 #[tauri::command]
 fn go_forward(app: tauri::AppHandle) {
     if let Some(browser) = app.get_webview_window("browser") {
-        let _ = browser.evaluate("history.forward()");
+        let _ = browser.eval("history.forward()");
     }
 }
 
