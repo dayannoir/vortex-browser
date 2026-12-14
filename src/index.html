@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header class="toolbar">
+<header class="toolbar" data-tauri-drag-region>
   <div class="logo">VORTEX</div>
   <button id="back">‹</button>
   <button id="forward">›</button>
@@ -14,6 +14,8 @@
   <button id="home">⌂</button>
   <input id="address" placeholder="آدرس یا جستجو...">
   <button id="go">Go</button>
+  <button id="minimize">—</button>
+  <button id="close">✕</button>
 </header>
 
 <main id="homePage">
@@ -37,6 +39,6 @@
   <button id="closeResults">بازگشت</button>
 </main>
 
-<script type="module" src="main.js"></script>
+<script src="main.js"></script>
 </body>
 </html>
