@@ -1,7 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use serde::Serialize;
-use tauri::{Manager, WebviewBuilder, WebviewUrl, WindowBuilder};
+use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 
 #[derive(Serialize, Clone)]
 struct SearchResult {
@@ -91,75 +91,87 @@ fn decode_ddg_url(href: &str) -> String {
 
 #[tauri::command]
 fn navigate(app: tauri::AppHandle, url: String) {
-    if let Some(webview) = app.get_webview("browser") {
-        if let Ok(parsed) = url.parse() {
-            let _ = webview.navigate(parsed);
+    if let Some(main) = app.get_webview_window("main") {
+        let size = main.inner_size().unwrap_or(tauri::PhysicalSize { width: 1280, height: 800 });
+        let pos = main.outer_position().unwrap_or(tauri::PhysicalPosition { x: 0, y: 0 });
+        let width = size.width;
+        let height = size.height;
+        let _ = main.set_size(tauri::Size::Physical(tauri::PhysicalSize { width, height: 56 }));
+        if let Some(browser) = app.get_webview_window("browser") {
+            let _ = browser.set_position(tauri::Position::Physical(tauri::PhysicalPosition { x: pos.x, y: pos.y + 56 }));
+            let _ = browser.set_size(tauri::Size::Physical(tauri::PhysicalSize { width, height: height.saturating_sub(56) }));
+            let _ = browser.show();
+            let _ = browser.set_focus();
+            if let Ok(parsed) = url.parse() {
+                let _ = browser.navigate(parsed);
+            }
         }
     }
 }
 
 #[tauri::command]
 fn go_back(app: tauri::AppHandle) {
-    if let Some(webview) = app.get_webview("browser") {
-        let _ = webview.evaluate("history.back()");
+    if let Some(browser) = app.get_webview_window("browser") {
+        let _ = browser.evaluate("history.back()");
     }
 }
 
 #[tauri::command]
 fn go_forward(app: tauri::AppHandle) {
-    if let Some(webview) = app.get_webview("browser") {
-        let _ = webview.evaluate("history.forward()");
+    if let Some(browser) = app.get_webview_window("browser") {
+        let _ = browser.evaluate("history.forward()");
     }
 }
 
 #[tauri::command]
 fn reload_page(app: tauri::AppHandle) {
-    if let Some(webview) = app.get_webview("browser") {
-        let _ = webview.reload();
-    }
-}
-
-#[tauri::command]
-fn set_browser_bounds(app: tauri::AppHandle, width: u32, height: u32) {
-    if let Some(webview) = app.get_webview("browser") {
-        let rect = tauri::Rect {
-            position: tauri::Position::Physical(tauri::PhysicalPosition { x: 0, y: 56 }),
-            size: tauri::Size::Physical(tauri::PhysicalSize { width, height }),
-        };
-        let _ = webview.set_bounds(rect);
-        let _ = webview.show();
+    if let Some(browser) = app.get_webview_window("browser") {
+        let _ = browser.reload();
     }
 }
 
 #[tauri::command]
 fn hide_browser(app: tauri::AppHandle) {
-    if let Some(webview) = app.get_webview("browser") {
-        let _ = webview.hide();
+    if let Some(browser) = app.get_webview_window("browser") {
+        let _ = browser.hide();
+    }
+    if let Some(main) = app.get_webview_window("main") {
+        let size = main.inner_size().unwrap_or(tauri::PhysicalSize { width: 1280, height: 56 });
+        let _ = main.set_size(tauri::Size::Physical(tauri::PhysicalSize { width: size.width, height: 800 }));
+    }
+}
+
+#[tauri::command]
+fn close_window(app: tauri::AppHandle) {
+    app.exit(0);
+}
+
+#[tauri::command]
+fn minimize_window(app: tauri::AppHandle) {
+    if let Some(main) = app.get_webview_window("main") {
+        let _ = main.minimize();
+    }
+    if let Some(browser) = app.get_webview_window("browser") {
+        let _ = browser.minimize();
     }
 }
 
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![search, navigate, go_back, go_forward, reload_page, set_browser_bounds, hide_browser])
+        .invoke_handler(tauri::generate_handler![search, navigate, go_back, go_forward, reload_page, hide_browser, close_window, minimize_window])
         .setup(|app| {
-            let window = WindowBuilder::new(app, "main")
+            let _main = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("VORTEX Browser")
                 .inner_size(1280.0, 800.0)
+                .decorations(false)
                 .build()?;
 
-            let _ui = window.add_child(
-                WebviewBuilder::new("ui", WebviewUrl::App("index.html".into())),
-                tauri::Position::Physical(tauri::PhysicalPosition { x: 0, y: 0 }),
-                tauri::Size::Physical(tauri::PhysicalSize { width: 1280, height: 800 }),
-            )?;
-
-            let browser = window.add_child(
-                WebviewBuilder::new("browser", WebviewUrl::External("https://www.bing.com".parse().unwrap())),
-                tauri::Position::Physical(tauri::PhysicalPosition { x: 0, y: 56 }),
-                tauri::Size::Physical(tauri::PhysicalSize { width: 1280, height: 744 }),
-            )?;
-
-            let _ = browser.hide();
+            let _browser = WebviewWindowBuilder::new(app, "browser", WebviewUrl::External("https://www.bing.com".parse().unwrap()))
+                .title("VORTEX Browser")
+                .inner_size(1280.0, 744.0)
+                .decorations(false)
+                .visible(false)
+                .build()?;
 
             Ok(())
         })
