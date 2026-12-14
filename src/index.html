@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>VORTEX</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="toolbar">
+  <div class="logo">VORTEX</div>
+  <button id="back">‹</button>
+  <button id="forward">›</button>
+  <button id="reload">↻</button>
+  <button id="home">⌂</button>
+  <input id="address" placeholder="آدرس یا جستجو...">
+  <button id="go">Go</button>
+</header>
+
+<main id="homePage">
+  <h1>VORTEX</h1>
+  <p>مرورگر سریع و گیمینگ</p>
+  <div class="search-box">
+    <input id="homeSearch" placeholder="جستجو...">
+    <button id="homeGo">جستجو</button>
+  </div>
+  <div class="links">
+    <a href="#" data-url="https://www.google.com">Google</a>
+    <a href="#" data-url="https://www.youtube.com">YouTube</a>
+    <a href="#" data-url="https://github.com">GitHub</a>
+    <a href="#" data-url="https://www.wikipedia.org">Wikipedia</a>
+  </div>
+</main>
+
+<main id="resultsPage" class="hidden">
+  <h2>نتایج جستجو</h2>
+  <div id="results"></div>
+  <button id="closeResults">بازگشت</button>
+</main>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>
