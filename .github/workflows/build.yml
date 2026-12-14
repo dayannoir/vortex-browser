@@ -8,6 +8,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - name: Create dummy icon.ico
+        shell: bash
+        run: |
+          mkdir -p src-tauri/icons
+          python - << 'PY'
+          import struct
+          w = h = 16
+          pixels = b'\xff\xe5\x00\xff' * (w * h)
+          mask = b'\x00' * (h * 4)
+          bmp = struct.pack('<IIIHHIIIIII', 40, w, h*2, 1, 32, 0, len(pixels)+len(mask), 0, 0, 0, 0)
+          img = bmp + pixels + mask
+          ico = struct.pack('<HHH', 0, 1, 1) + struct.pack('<BBBBHHII', w, h, 0, 0, 1, 32, len(img), 22) + img
+          open('src-tauri/icons/icon.ico', 'wb').write(ico)
+          PY
       - name: Build Rust
         run: cargo build --release --manifest-path src-tauri/Cargo.toml
       - name: Upload VORTEX exe
