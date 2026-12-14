@@ -100,15 +100,15 @@ fn navigate(app: tauri::AppHandle, url: String) {
 
 #[tauri::command]
 fn go_back(app: tauri::AppHandle) {
-    if let Some(webview) = app.get_webview_window("browser") {
-        let _ = webview.go_back();
+    if let Some(webview) = app.get_webview("browser") {
+        let _ = webview.evaluate("history.back()");
     }
 }
 
 #[tauri::command]
 fn go_forward(app: tauri::AppHandle) {
-    if let Some(webview) = app.get_webview_window("browser") {
-        let _ = webview.go_forward();
+    if let Some(webview) = app.get_webview("browser") {
+        let _ = webview.evaluate("history.forward()");
     }
 }
 
@@ -147,16 +147,18 @@ fn main() {
                 .inner_size(1280.0, 800.0)
                 .build()?;
 
-            let _ui = WebviewBuilder::new("ui", WebviewUrl::App("index.html".into()))
-                .build(&window)?;
+            let _ui = window.add_child(
+                WebviewBuilder::new("ui", WebviewUrl::App("index.html".into())),
+                tauri::Position::Physical(tauri::PhysicalPosition { x: 0, y: 0 }),
+                tauri::Size::Physical(tauri::PhysicalSize { width: 1280, height: 800 }),
+            )?;
 
-            let browser = WebviewBuilder::new("browser", WebviewUrl::External("https://www.bing.com".parse().unwrap()))
-                .build(&window)?;
+            let browser = window.add_child(
+                WebviewBuilder::new("browser", WebviewUrl::External("https://www.bing.com".parse().unwrap())),
+                tauri::Position::Physical(tauri::PhysicalPosition { x: 0, y: 56 }),
+                tauri::Size::Physical(tauri::PhysicalSize { width: 1280, height: 744 }),
+            )?;
 
-            let _ = browser.set_bounds(tauri::Rect {
-                position: tauri::Position::Physical(tauri::PhysicalPosition { x: 0, y: 56 }),
-                size: tauri::Size::Physical(tauri::PhysicalSize { width: 1280, height: 744 }),
-            });
             let _ = browser.hide();
 
             Ok(())
