@@ -1,4 +1,4 @@
-import { invoke } from 'https://esm.sh/@tauri-apps/api@2.1.1/core';
+const invoke = window.__TAURI__.core.invoke;
 
 const address = document.getElementById('address');
 const homePage = document.getElementById('homePage');
@@ -8,7 +8,6 @@ const resultsDiv = document.getElementById('results');
 function showBrowser() {
   homePage.classList.add('hidden');
   resultsPage.classList.add('hidden');
-  invoke('set_browser_bounds', { width: window.innerWidth, height: window.innerHeight - 56 });
 }
 
 function showHome() {
@@ -76,15 +75,9 @@ document.getElementById('forward').onclick = () => invoke('go_forward');
 document.getElementById('reload').onclick = () => invoke('reload_page');
 document.getElementById('home').onclick = () => showHome();
 document.getElementById('closeResults').onclick = () => showHome();
+document.getElementById('close').onclick = () => invoke('close_window');
+document.getElementById('minimize').onclick = () => invoke('minimize_window');
 
 document.querySelectorAll('.links a').forEach(a => {
   a.onclick = (e) => { e.preventDefault(); navigateTo(a.dataset.url); };
 });
-
-window.addEventListener('resize', () => {
-  if (homePage.classList.contains('hidden') && resultsPage.classList.contains('hidden')) {
-    invoke('set_browser_bounds', { width: window.innerWidth, height: window.innerHeight - 56 });
-  }
-});
-
-showHome();
