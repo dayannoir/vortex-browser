@@ -2,6 +2,6 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "VORTEX default capability",
-  "windows": ["main"],
+  "windows": ["main", "browser"],
   "permissions": ["core:default"]
 }
