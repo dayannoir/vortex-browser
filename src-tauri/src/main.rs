@@ -1,7 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use serde::Serialize;
-use tauri::{WebviewBuilder, WebviewUrl, WindowBuilder};
+use tauri::{Manager, WebviewBuilder, WebviewUrl, WindowBuilder};
 
 #[derive(Serialize, Clone)]
 struct SearchResult {
@@ -90,8 +90,8 @@ fn decode_ddg_url(href: &str) -> String {
 }
 
 #[tauri::command]
-fn navigate(window: tauri::Window, url: String) {
-    if let Some(webview) = window.get_webview_window("browser") {
+fn navigate(app: tauri::AppHandle, url: String) {
+    if let Some(webview) = app.get_webview("browser") {
         if let Ok(parsed) = url.parse() {
             let _ = webview.navigate(parsed);
         }
@@ -99,29 +99,29 @@ fn navigate(window: tauri::Window, url: String) {
 }
 
 #[tauri::command]
-fn go_back(window: tauri::Window) {
-    if let Some(webview) = window.get_webview_window("browser") {
+fn go_back(app: tauri::AppHandle) {
+    if let Some(webview) = app.get_webview_window("browser") {
         let _ = webview.go_back();
     }
 }
 
 #[tauri::command]
-fn go_forward(window: tauri::Window) {
-    if let Some(webview) = window.get_webview_window("browser") {
+fn go_forward(app: tauri::AppHandle) {
+    if let Some(webview) = app.get_webview_window("browser") {
         let _ = webview.go_forward();
     }
 }
 
 #[tauri::command]
-fn reload_page(window: tauri::Window) {
-    if let Some(webview) = window.get_webview_window("browser") {
+fn reload_page(app: tauri::AppHandle) {
+    if let Some(webview) = app.get_webview("browser") {
         let _ = webview.reload();
     }
 }
 
 #[tauri::command]
-fn set_browser_bounds(window: tauri::Window, width: u32, height: u32) {
-    if let Some(webview) = window.get_webview_window("browser") {
+fn set_browser_bounds(app: tauri::AppHandle, width: u32, height: u32) {
+    if let Some(webview) = app.get_webview("browser") {
         let rect = tauri::Rect {
             position: tauri::Position::Physical(tauri::PhysicalPosition { x: 0, y: 56 }),
             size: tauri::Size::Physical(tauri::PhysicalSize { width, height }),
@@ -132,8 +132,8 @@ fn set_browser_bounds(window: tauri::Window, width: u32, height: u32) {
 }
 
 #[tauri::command]
-fn hide_browser(window: tauri::Window) {
-    if let Some(webview) = window.get_webview_window("browser") {
+fn hide_browser(app: tauri::AppHandle) {
+    if let Some(webview) = app.get_webview("browser") {
         let _ = webview.hide();
     }
 }
@@ -142,19 +142,23 @@ fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![search, navigate, go_back, go_forward, reload_page, set_browser_bounds, hide_browser])
         .setup(|app| {
-            let window = WindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+            let window = WindowBuilder::new(app, "main")
                 .title("VORTEX Browser")
                 .inner_size(1280.0, 800.0)
                 .build()?;
 
-            let browser = WebviewBuilder::new("browser", WebviewUrl::External("https://www.bing.com".parse().unwrap()))
-                .set_bounds(tauri::Rect {
-                    position: tauri::Position::Physical(tauri::PhysicalPosition { x: 0, y: 56 }),
-                    size: tauri::Size::Physical(tauri::PhysicalSize { width: 1280, height: 744 }),
-                })
+            let _ui = WebviewBuilder::new("ui", WebviewUrl::App("index.html".into()))
                 .build(&window)?;
 
-            let _ = browser;
+            let browser = WebviewBuilder::new("browser", WebviewUrl::External("https://www.bing.com".parse().unwrap()))
+                .build(&window)?;
+
+            let _ = browser.set_bounds(tauri::Rect {
+                position: tauri::Position::Physical(tauri::PhysicalPosition { x: 0, y: 56 }),
+                size: tauri::Size::Physical(tauri::PhysicalSize { width: 1280, height: 744 }),
+            });
+            let _ = browser.hide();
+
             Ok(())
         })
         .run(tauri::generate_context!())
